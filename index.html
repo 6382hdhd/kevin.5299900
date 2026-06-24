@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KAI EN LIN | Celestial Path</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&family=Playfair+Display:ital,wght@1,700&family=Noto+Sans+TC:wght@300;500&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg: #020205; 
+            --text: #ffffff;
+            --accent: #4f58ff; 
+            --glass: rgba(5, 5, 12, 0.96);
+            --ease: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; cursor: none; }
+        
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Space Grotesk', 'Noto Sans TC', sans-serif;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* --- 🌌 背景動態星空 --- */
+        #starfield { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; background: radial-gradient(circle at center, #0a0a1a 0%, #020205 100%); }
+
+        /* --- 🖱️ 鼠標 --- */
+        #cursor { width: 6px; height: 6px; background: white; border-radius: 50%; position: fixed; pointer-events: none; z-index: 10000; box-shadow: 0 0 10px white; }
+        #cursor-follower { width: 40px; height: 40px; border: 1px solid rgba(79, 88, 255, 0.5); border-radius: 50%; position: fixed; pointer-events: none; z-index: 9999; transition: all 0.2s var(--ease); }
+
+        /* --- 導覽列 --- */
+        nav { position: fixed; top: 0; width: 100%; padding: 30px 60px; display: flex; justify-content: space-between; align-items: center; z-index: 5000; backdrop-filter: blur(5px); }
+        .logo { font-family: 'Playfair Display', serif; font-size: 1.6rem; color: white; text-decoration: none; font-weight: 700; letter-spacing: 2px; }
+        .nav-right { display: flex; align-items: center; gap: 40px; }
+        .nav-btn { font-size: 0.7rem; color: white; text-decoration: none; letter-spacing: 4px; border-bottom: 1px solid transparent; transition: 0.3s; padding-bottom: 5px; }
+        .nav-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+        /* --- 頁面容器 --- */
+        .page { position: absolute; top: 0; left: 0; width: 100%; height: 100vh; overflow-y: auto; overflow-x: hidden; transition: transform 1s var(--ease), opacity 1s var(--ease); }
+        .page-hidden { opacity: 0; pointer-events: none; transform: translateY(50px); }
+
+        /* --- [首頁] Hero --- */
+        .hero { height: 100vh; display: flex; align-items: center; justify-content: center; text-align: center; }
+        .hero-content p { letter-spacing: 12px; font-size: 0.7rem; color: var(--accent); margin-bottom: 20px; text-transform: uppercase; }
+        .hero-content h1 { font-size: clamp(3rem, 15vw, 10rem); font-weight: 700; line-height: 0.9; letter-spacing: -5px; }
+        
+        /* 💡 標語樣式 (走出屬於自己的道路) */
+        .slogan { 
+            margin-top: 30px; 
+            font-size: 1.1rem; 
+            letter-spacing: 8px; 
+            font-weight: 300; 
+            opacity: 0.7; 
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding-top: 20px;
+            display: inline-block;
+        }
+
+        /* --- 🚀 作品網格系統 --- */
+        .section-label { 
+            grid-column: 1 / -1; font-size: 0.6rem; color: var(--accent); letter-spacing: 5px; 
+            margin-bottom: 30px; text-transform: uppercase; border-left: 2px solid var(--accent); padding-left: 15px;
+        }
+
+        .archive-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 60px 40px; padding: 100px 8% 50px 8%; max-width: 1600px; margin: 0 auto;
+        }
+        
+        /* 💡 特別為 6, 7, 8 建立的系列區塊 */
+        .series-container { 
+            padding: 50px 8% 200px 8%; max-width: 1600px; margin: 0 auto;
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; 
+        }
+
+        .work-card { position: relative; cursor: pointer; opacity: 0; transform: translateY(50px); transition: 1s var(--ease); }
+        .work-card.show { opacity: 1; transform: translateY(0); }
+        
+        .img-wrap { 
+            width: 100%; aspect-ratio: 1/1; border: 1px solid rgba(255,255,255,0.1); 
+            padding: 15px; background: rgba(255,255,255,0.02); overflow: hidden; transition: 0.6s var(--ease); 
+            backdrop-filter: blur(5px);
+        }
+        .img-wrap img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) brightness(0.6); transition: 1.2s var(--ease); }
+        .work-card:hover .img-wrap { border-color: var(--accent); box-shadow: 0 0 40px rgba(79, 88, 255, 0.2); }
+        .work-card:hover .img-wrap img { filter: grayscale(0) brightness(1); transform: scale(1.05); }
+
+        .work-info { margin-top: 20px; }
+        .work-info h3 { font-size: 1.2rem; letter-spacing: 2px; }
+        .work-info span { font-size: 0.6rem; color: var(--accent); letter-spacing: 3px; display: block; margin-top: 8px; }
+
+        /* --- [關於我] --- */
+        .about-container { max-width: 1200px; margin: 150px auto; padding: 0 5%; display: grid; grid-template-columns: 1fr 1.5fr; gap: 100px; }
+        .id-frame { border: 1px solid var(--accent); padding: 20px; position: relative; }
+        .id-frame img { width: 100%; aspect-ratio: 3/4; object-fit: cover; filter: grayscale(1); }
+        .about-text h2 { font-family: 'Playfair Display', serif; font-size: 4rem; }
+        .bio-p { font-size: 1.1rem; line-height: 2; color: #ccc; margin-top: 30px; }
+        .credentials-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 50px; }
+
+        /* --- 詳情彈出層 --- */
+        #detail-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--glass); backdrop-filter: blur(50px); z-index: 9000; display: none; padding: 100px 10%; }
+        .close-detail { position: fixed; top: 40px; right: 60px; color: white; cursor: pointer; letter-spacing: 4px; font-size: 0.7rem; border-bottom: 1px solid var(--accent); }
+
+        @media (max-width: 900px) {
+            .archive-grid, .series-container { grid-template-columns: 1fr; }
+            .about-container { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="starfield"></canvas>
+    <div id="cursor"></div>
+    <div id="cursor-follower"></div>
+
+    <nav>
+        <a href="#" class="logo" onclick="showPage('home')">KAI EN LIN</a>
+        <div class="nav-right">
+            <a href="#" class="nav-btn" onclick="showPage('home')">WORK</a>
+            <a href="#" class="nav-btn" onclick="showPage('about')">ABOUT</a>
+        </div>
+    </nav>
+
+    <!-- [ 首頁 ] -->
+    <main id="page-home" class="page">
+        <section class="hero">
+            <div class="hero-content">
+                <p>Digital Visual Designer</p>
+                <h1>KAI EN LIN</h1>
+                <!-- 💡 標語 -->
+                <div class="slogan">走出屬於自己的道路</div>
+            </div>
+        </section>
+
+        <!-- 主網格：作品 1-5 -->
+        <section class="archive-grid">
+            <div class="section-label">Selected Works / 精選作品</div>
+            <div class="work-card show" onclick="openDetail('cut-in')"><div class="img-wrap"><img src="work1.jpg"></div><div class="work-info"><h3>Cut-In / 切劃</h3><span>ARCHIVE_01</span></div></div>
+            <div class="work-card show" onclick="openDetail('solitude')"><div class="img-wrap"><img src="work2.jpg"></div><div class="work-info"><h3>Solitude</h3><span>ARCHIVE_02</span></div></div>
+            <div class="work-card show" onclick="openDetail('solar')"><div class="img-wrap"><img src="work3.jpg"></div><div class="work-info"><h3>Solar Terms</h3><span>ARCHIVE_03</span></div></div>
+            <div class="work-card show" onclick="openDetail('mercury')"><div class="img-wrap"><img src="work4.jpg"></div><div class="work-info"><h3>Mercury</h3><span>ARCHIVE_04</span></div></div>
+            <div class="work-card show" onclick="openDetail('pen')"><div class="img-wrap"><img src="work5.jpg"></div><div class="work-info"><h3>The Pen</h3><span>ARCHIVE_05</span></div></div>
+        </section>
+
+        <!-- 💡 系列網格：作品 6, 7, 8 (鯨魚、海龜、烏賊) -->
+        <section class="series-container">
+            <div class="section-label">Ocean Ecology Series / 海洋系列作</div>
+            <div class="work-card show" onclick="openDetail('whale')"><div class="img-wrap"><img src="work6.jpg"></div><div class="work-info"><h3>Whale / 鯨魚</h3><span>ARCHIVE_06</span></div></div>
+            <div class="work-card show" onclick="openDetail('turtle')"><div class="img-wrap"><img src="work7.jpg"></div><div class="work-info"><h3>Turtle / 海龜</h3><span>ARCHIVE_07</span></div></div>
+            <div class="work-card show" onclick="openDetail('squid')"><div class="img-wrap"><img src="work8.jpg"></div><div class="work-info"><h3>Squid / 烏賊</h3><span>ARCHIVE_08</span></div></div>
+        </section>
+    </main>
+
+    <!-- [ 關於我頁面 ] -->
+    <main id="page-about" class="page page-hidden">
+        <div class="about-container">
+            <div class="id-photo-area">
+                <div class="id-frame"><img src="id-photo.jpg" onerror="this.src='https://via.placeholder.com/600x800/111/fff?text=KAI_EN_LIN'"></div>
+            </div>
+            <div class="about-text">
+                <h2>林楷恩</h2>
+                <span style="color:var(--accent); font-size:0.8rem; letter-spacing:5px;">KAI EN LIN / VISUAL DESIGNER</span>
+                <p class="bio-p">專注於 Illustrator 的視覺設計學生。我喜歡從日常廣告海報中擷取靈感，並將其轉化為具備「宇宙感」與「科幻氣息」的創作。</p>
+                <p style="color:#777; font-size:0.9rem; line-height:2; border-left:2px solid #333; padding-left:20px; margin-top:30px;">「走出屬於自己的道路」—— 我習慣先繪製草圖再數位化排版，在創作過程中不斷反覆修改與優化，因為我相信最終的作品一定能超越最初的草稿。</p>
+                
+                <div class="credentials-grid">
+                    <div class="cred-item">
+                        <h4 style="font-size:0.6rem; color:var(--accent); letter-spacing:3px; margin-bottom:10px;">Certificates</h4>
+                        <p style="font-size:0.9rem; line-height:1.8;">> 視覺傳達 丙級證照<br>> 印前製成 丙級證照<br>> MPCC 文創品牌行銷證照</p>
+                    </div>
+                    <div class="cred-item">
+                        <h4 style="font-size:0.6rem; color:var(--accent); letter-spacing:3px; margin-bottom:10px;">Education</h4>
+                        <p style="font-size:0.9rem; line-height:1.8;">> 崑山科技大學 視覺傳達設計系<br>> 三信家商 廣告設計系</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 詳情層 -->
+    <div id="detail-overlay">
+        <div class="close-detail" onclick="closeDetail()">CLOSE_ARCHIVE [X]</div>
+        <div id="detail-body-content" style="max-width:1200px; margin:0 auto; display:grid; grid-template-columns:1fr 1.2fr; gap:80px;">
+            <div class="detail-visual">
+                <img src="" id="pj-img" style="width:100%; border:1px solid rgba(255,255,255,0.1);">
+                <div id="pj-colors" style="display:flex; gap:10px; margin-top:20px;"></div>
+            </div>
+            <div class="detail-text">
+                <h2 id="pj-title" style="font-size:3.5rem; margin-bottom:20px; font-family:'Space Grotesk';">Project</h2>
+                <p id="pj-desc" style="line-height:2; color:#ccc;"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. 頁面切換 ---
+        function showPage(pageId) {
+            const home = document.getElementById('page-home');
+            const about = document.getElementById('page-about');
+            if(pageId === 'about') {
+                home.classList.add('page-hidden'); about.classList.remove('page-hidden');
+            } else {
+                about.classList.add('page-hidden'); home.classList.remove('page-hidden');
+            }
+            window.scrollTo(0,0);
+        }
+
+        // --- 2. 星空引擎 ---
+        const canvas = document.getElementById('starfield');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+        function initStars() {
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            stars = [];
+            for(let i=0; i<250; i++) stars.push({ x: Math.random()*canvas.width, y: Math.random()*canvas.height, size: Math.random()*1.5, speed: Math.random()*0.4 + 0.1, opacity: Math.random() });
+        }
+        function drawStars() {
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            stars.forEach(s => {
+                ctx.globalAlpha = s.opacity; ctx.fillStyle = "white";
+                ctx.beginPath(); ctx.arc(s.x, s.y, s.size, 0, Math.PI*2); ctx.fill();
+                s.y -= s.speed; if(s.y < 0) s.y = canvas.height;
+            });
+            requestAnimationFrame(drawStars);
+        }
+        initStars(); drawStars();
+
+        // --- 3. 鼠標 ---
+        const cursor = document.getElementById('cursor');
+        const follower = document.getElementById('cursor-follower');
+        document.addEventListener('mousemove', e => {
+            cursor.style.left = e.clientX+'px'; cursor.style.top = e.clientY+'px';
+            setTimeout(() => { follower.style.left = (e.clientX-20)+'px'; follower.style.top = (e.clientY-20)+'px'; }, 50);
+        });
+
+        // --- 4. 作品資料 (延續之前的資料庫) ---
+        const projectData = {
+            'cut-in': { title: 'CUT-IN / 切劃', desc: '探索數位信息的斷裂與介入。', img: 'work1.jpg', colors: ['#4f58ff', '#ffffff', '#111'] },
+            'solitude': { title: 'SOLITUDE', desc: '喧囂時代下的孤寂回響。', img: 'work2.jpg', colors: ['#a8c3cf', '#fff', '#222'] },
+            'solar': { title: 'SOLAR TERMS', desc: '古老曆法的星軌數據化。', img: 'work3.jpg', colors: ['#000', '#fff', '#4f58ff'] },
+            'mercury': { title: 'MERCURY', desc: '冷峻的水星數據科學編排。', img: 'work4.jpg', colors: ['#000', '#ccc', '#ff4d4d'] },
+            'pen': { title: 'THE PEN', desc: '工具結構的工業藍圖解構。', img: 'work5.jpg', colors: ['#0033aa', '#fff', '#888'] },
+            'whale': { title: 'WHALE', desc: '海洋污染下的生命哀歌。', img: 'work6.jpg', colors: ['#2c3e50', '#fff', '#95a'] },
+            'turtle': { title: 'TURTLE', desc: '塑膠危機的視覺控訴。', img: 'work7.jpg', colors: ['#2d3436', '#dfe6e9', '#00b8'] },
+            'squid': { title: 'SQUID', desc: '暖化下的深海寫照。', img: 'work8.jpg', colors: ['#2f3640', '#9c88ff', '#fff'] }
+        };
+
+        function openDetail(id) {
+            const data = projectData[id];
+            document.getElementById('pj-title').innerText = data.title;
+            document.getElementById('pj-desc').innerText = data.desc;
+            document.getElementById('pj-img').src = data.img;
+            const colorContainer = document.getElementById('pj-colors'); colorContainer.innerHTML = '';
+            data.colors.forEach(c => {
+                const dot = document.createElement('div'); dot.className = 'color-swatch'; dot.style.backgroundColor = c; colorContainer.appendChild(dot);
+            });
+            document.getElementById('detail-overlay').style.display = 'block';
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => document.getElementById('detail-body-content').style.opacity = 1, 50);
+        }
+
+        function closeDetail() {
+            document.getElementById('detail-overlay').style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('show'); });
+        }, { threshold: 0.1 });
+        document.querySelectorAll('.work-card').forEach(card => observer.observe(card));
+    </script>
+</body>
+</html>
